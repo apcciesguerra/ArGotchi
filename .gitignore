@@ -1,0 +1,5 @@
+config.php
+arduino/arduino_secrets.h
+.vscode/
+*.DS_Store
+Thumbs.db

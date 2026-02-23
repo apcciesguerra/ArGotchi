@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="Ar-Gotchi – An AI-powered digital pet that lives on Arduino and reacts to its environment.">
+    <title>Ar-Gotchi | Your AI Digital Pet</title>
+
+    <!-- Tailwind CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        pixel: ['"Press Start 2P"', 'cursive'],
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Sync theme before paint -->
+    <script>
+            (function () {
+                const t = localStorage.getItem('argotchi-theme') || 'dark';
+                document.documentElement.setAttribute('data-theme', t);
+            })();
+    </script>
+
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="icon"
+        href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥚</text></svg>">
+</head>
+
+<body class="min-h-screen">
+
+    <!-- ============================================ -->
+    <!-- HEADER -->
+    <!-- ============================================ -->
+    <header class="fixed top-0 left-0 right-0 z-50"
+        style="background: var(--bg-card); backdrop-filter: blur(20px); border-bottom: 1px solid var(--border-glass);">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between">
+            <!-- Left: Logo -->
+            <div class="flex items-center gap-3">
+                <span class="text-2xl">🥚</span>
+                <h1 class="font-pixel text-xs sm:text-sm tracking-wider" style="color: var(--primary);">AR-GOTCHI</h1>
+            </div>
+
+            <!-- Right: Status + Theme Toggle -->
+            <div class="flex items-center gap-4">
+                <div class="flex items-center gap-2 text-sm">
+                    <span id="status-dot" class="status-dot online"></span>
+                    <span id="status-label" style="color: var(--text-muted); font-size: 0.75rem;">Server Online</span>
+                </div>
+                <span id="last-updated" style="color: var(--text-muted); font-size: 0.65rem;"
+                    class="hidden sm:inline"></span>
+
+                <!-- Theme Toggle -->
+                <button id="theme-toggle" class="theme-toggle" title="Toggle dark/light mode" aria-label="Toggle theme">
+                    <span class="toggle-knob" id="theme-icon">🌙</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ============================================ -->
+    <!-- MAIN CONTENT -->
+    <!-- ============================================ -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 pt-20 pb-12">
+
+        <!-- Arduino Connection Status -->
+        <div id="arduino-status" class="arduino-status offline mt-4">
+            <span>⚠️</span>
+            <span>Arduino Not Connected — Plug in your Arduino R4 WiFi to send sensor data</span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-4">
+
+            <!-- ======== LEFT COLUMN ======== -->
+            <div class="lg:col-span-5 space-y-5">
+
+                <!-- ASCII Pet Card -->
+                <div class="glass-card p-6">
+                    <div class="flex items-center justify-between mb-2">
+                        <div>
+                            <h2 class="text-lg font-semibold" id="pet-name">Gotchi</h2>
+                            <span id="mood-badge" class="mood-badge mt-1"
+                                style="background: rgba(255,217,61,0.15); color: #FFD93D; border: 1px solid rgba(255,217,61,0.3);">
+                                0___0 Neutral
+                            </span>
+                        </div>
+                        <div class="text-right" style="font-size: 0.7rem;">
+                            <div style="color: var(--text-muted);">LED Status</div>
+                            <div id="led-indicator" style="font-weight: 600;">🟡 Yellow</div>
+                        </div>
+                    </div>
+
+                    <!-- ASCII Pet Display -->
+                    <div class="ascii-pet-container">
+                        <div class="mood-glow" id="mood-glow" style="background: #FFD93D;"></div>
+                        <div class="ascii-pet face-idle relative z-10" id="ascii-face">0___0</div>
+                    </div>
+                </div>
+
+                <!-- Dialogue Box -->
+                <div class="glass-card p-0">
+                    <div class="dialogue-box">
+                        <span id="dialogue-text">Hello! I just woke up... where am I? 🥚</span>
+                        <span id="dialogue-cursor" class="typewriter-cursor"></span>
+                    </div>
+                </div>
+
+                <!-- Queued Action Banner -->
+                <div id="queued-banner" class="queued-banner" style="display: none;"></div>
+
+                <!-- Action Buttons -->
+                <div class="glass-card p-5">
+                    <h3 class="text-xs font-semibold uppercase tracking-widest mb-1" style="color: var(--text-muted);">
+                        Choose an Action</h3>
+                    <p class="text-xs mb-4" style="color: var(--text-muted);">Select one, then press the
+                        <strong>physical button</strong> on Arduino to trigger it.
+                    </p>
+                    <div class="grid grid-cols-4 gap-3">
+                        <button class="action-btn" data-action="feed" id="btn-feed">
+                            <span class="btn-icon">🍕</span>
+                            <span>Feed</span>
+                        </button>
+                        <button class="action-btn" data-action="pet" id="btn-pet">
+                            <span class="btn-icon">✋</span>
+                            <span>Pet</span>
+                        </button>
+                        <button class="action-btn" data-action="play" id="btn-play">
+                            <span class="btn-icon">🎮</span>
+                            <span>Play</span>
+                        </button>
+                        <button class="action-btn" data-action="talk" id="btn-talk">
+                            <span class="btn-icon">💬</span>
+                            <span>Talk</span>
+                        </button>
+                    </div>
+                    <p class="text-xs mt-3" style="color: var(--text-muted);">
+                        💬 <strong>Talk</strong> communicates with the AI — Gotchi will respond with thoughts based on
+                        its mood and environment.
+                    </p>
+                </div>
+            </div>
+
+            <!-- ======== RIGHT COLUMN ======== -->
+            <div class="lg:col-span-7 space-y-5">
+
+                <!-- Vital Stats -->
+                <div class="glass-card p-6">
+                    <h3 class="text-xs font-semibold uppercase tracking-widest mb-5" style="color: var(--text-muted);">
+                        Vital Signs</h3>
+                    <div class="space-y-5">
+                        <!-- Happiness -->
+                        <div>
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-sm font-medium flex items-center gap-2">
+                                    <span>💜</span> Happiness
+                                </span>
+                                <span class="text-sm font-mono" id="stat-happiness-val"
+                                    style="color: var(--text-muted);">70/100</span>
+                            </div>
+                            <div class="stat-bar-container">
+                                <div class="stat-bar-fill happiness" id="stat-happiness" style="width: 70%;"></div>
+                            </div>
+                        </div>
+                        <!-- Fullness (inverted Hunger) -->
+                        <div>
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-sm font-medium flex items-center gap-2">
+                                    <span>🍔</span> Fullness
+                                </span>
+                                <span class="text-sm font-mono" id="stat-hunger-val"
+                                    style="color: var(--text-muted);">50/100</span>
+                            </div>
+                            <div class="stat-bar-container">
+                                <div class="stat-bar-fill hunger" id="stat-hunger" style="width: 50%;"></div>
+                            </div>
+                            <p id="hunger-warning" class="text-xs mt-1" style="color: var(--danger); display: none;">
+                                ⚠️ Your pet is very hungry! The buzzer alarm is going off. Feed it!
+                            </p>
+                        </div>
+                        <!-- Energy -->
+                        <div>
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-sm font-medium flex items-center gap-2">
+                                    <span>⚡</span> Energy
+                                </span>
+                                <span class="text-sm font-mono" id="stat-energy-val"
+                                    style="color: var(--text-muted);">80/100</span>
+                            </div>
+                            <div class="stat-bar-container">
+                                <div class="stat-bar-fill energy" id="stat-energy" style="width: 80%;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sensor Readings (hidden when no data) -->
+                <div class="glass-card p-6" id="sensor-section" style="display: none;">
+                    <h3 class="text-xs font-semibold uppercase tracking-widest mb-5" style="color: var(--text-muted);">
+                        🔌 Environment Sensor <span style="font-weight:400;">(from Arduino)</span>
+                    </h3>
+                    <div class="grid grid-cols-1 gap-4">
+                        <div class="sensor-card glass-card">
+                            <div class="sensor-icon">💡</div>
+                            <div class="sensor-value" id="sensor-light">--</div>
+                            <div class="sensor-label">Brightness</div>
+                            <div class="text-xs mt-1" style="color: var(--text-muted);" id="sensor-light-raw"></div>
+                        </div>
+                    </div>
+                </div>
+
+
+
+                <!-- Interaction History -->
+                <div class="glass-card p-6">
+                    <div class="flex items-center justify-between mb-5">
+                        <h3 class="text-xs font-semibold uppercase tracking-widest" style="color: var(--text-muted);">
+                            Activity Log</h3>
+                        <span class="text-xs" style="color: var(--text-muted);">🌐 Web &nbsp; 🔌 Hardware</span>
+                    </div>
+                    <div id="history-list" class="space-y-2 max-h-80 overflow-y-auto pr-2">
+                        <div class="no-data">
+                            <div class="no-data-icon">📭</div>
+                            <p>No interactions yet.</p>
+                            <p style="font-size: 0.75rem; margin-top: 4px;">Select an action above, then press the
+                                Arduino button!</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="text-center mt-12 pb-6" style="color: var(--text-muted); font-size: 0.65rem;">
+            <p>Ar-Gotchi © 2026 — WASD Better Edition | Embedded Systems × Web Programming</p>
+            <p class="mt-1">Christian Luis Esguerra • John Michael Maala</p>
+        </footer>
+    </main>
+
+    <script src="js/dashboard.js"></script>
+</body>
+
+</html>
